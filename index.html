@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vietlott AI PRO 26 QUANTUM</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: white;
+    text-align: center;
+}
+
+h1 {
+    margin-top: 20px;
+}
+
+.card {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    padding: 15px;
+    border-radius: 15px;
+    margin: 15px;
+}
+
+button {
+    background: gold;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 16px;
+    margin-top: 10px;
+}
+
+.numbers {
+    font-size: 22px;
+    margin-top: 10px;
+    letter-spacing: 3px;
+}
+.small {
+    font-size: 12px;
+    opacity: 0.7;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎯 Vietlott AI PRO 26 QUANTUM</h1>
+
+<div class="card">
+    <div id="networkStatus"></div>
+    <div id="gameStatus"></div>
+    <div id="countdown"></div>
+</div>
+
+<div class="card">
+    <h2>🤖 AI Dự đoán</h2>
+    <button onclick="generateMega()">Mega 6/45</button>
+    <button onclick="generatePower()">Power 6/55</button>
+    <div class="numbers" id="result"></div>
+</div>
+
+<div class="card">
+    <h3>📊 Hot / Cold</h3>
+    <div id="hot"></div>
+    <div id="cold"></div>
+</div>
+
+<p class="small">
+Kết quả chỉ mang tính tham khảo – không đảm bảo trúng thưởng
+</p>
+
+<script>
+// ================= AI =================
+function generateSmartNumbers(history, maxNumber, count) {
+    let freq = new Array(maxNumber + 1).fill(0);
+
+    history.forEach(draw => {
+        draw.forEach(num => freq[num]++);
+    });
+
+    let total = freq.reduce((a,b)=>a+b,0);
+    let weights = freq.map(f => (f + 1) / (total + maxNumber));
+
+    let result = new Set();
+
+    while (result.size < count) {
+        let rand = Math.random();
+        let sum = 0;
+
+        for (let i = 1; i <= maxNumber; i++) {
+            sum += weights[i];
+            if (rand <= sum) {
+                result.add(i);
+                break;
+            }
+        }
+    }
+
+    return Array.from(result).sort((a,b)=>a-b);
+}
+
+// ================= DỮ LIỆU GIẢ =================
+let history = [
+    [1,5,10,15,20,25],
+    [2,6,11,16,21,26],
+    [3,7,12,17,22,27],
+    [4,8,13,18,23,28]
+];
+
+// ================= GENERATE =================
+function generateMega() {
+    let nums = generateSmartNumbers(history,45,6);
+    showResult(nums);
+}
+
+function generatePower() {
+    let nums = generateSmartNumbers(history,55,6);
+    let power = Math.floor(Math.random()*10)+1;
+    showResult(nums, power);
+}
+
+// ================= HIỂN THỊ =================
+function showResult(nums, power=null) {
+    let text = nums.join(" - ");
+    if(power) text += " | ⭐ " + power;
+
+    document.getElementById("result").innerText = text;
+
+    saveNumbers(nums);
+    updateStats();
+}
+
+// ================= LƯU =================
+function saveNumbers(numbers) {
+    let data = JSON.parse(localStorage.getItem("myNumbers") || "[]");
+    data.push(numbers);
+    localStorage.setItem("myNumbers", JSON.stringify(data));
+}
+
+// ================= HOT COLD =================
+function updateStats() {
+    let data = JSON.parse(localStorage.getItem("myNumbers") || "[]");
+    let freq = {};
+
+    data.forEach(draw=>{
+        draw.forEach(n=>{
+            freq[n]=(freq[n]||0)+1;
+        });
+    });
+
+    let sorted = Object.entries(freq).sort((a,b)=>b[1]-a[1]);
+
+    let hot = sorted.slice(0,5).map(x=>x[0]).join(" ");
+    let cold = sorted.slice(-5).map(x=>x[0]).join(" ");
+
+    document.getElementById("hot").innerText = "🔥 Hot: " + hot;
+    document.getElementById("cold").innerText = "❄️ Cold: " + cold;
+}
+
+// ================= NETWORK =================
+function updateNetworkStatus() {
+    const el = document.getElementById("networkStatus");
+    if(navigator.onLine){
+        el.innerHTML = "📶 Online";
+        el.style.color = "lightgreen";
+    } else {
+        el.innerHTML = "📡 Offline";
+        el.style.color = "red";
+    }
+}
+window.addEventListener("online", updateNetworkStatus);
+window.addEventListener("offline", updateNetworkStatus);
+updateNetworkStatus();
+
+// ================= GAME =================
+function getCurrentGame() {
+    const d = new Date().getDay();
+    if([2,4,6].includes(d)) return "🎯 Mega 6/45 đang quay";
+    if([3,5,0].includes(d)) return "🔥 Power 6/55 đang quay";
+    return "⏳ Hôm nay không quay";
+}
+document.getElementById("gameStatus").innerText = getCurrentGame();
+
+// ================= COUNTDOWN =================
+function countdown(){
+    let now = new Date();
+    let target = new Date();
+    target.setHours(18,0,0);
+
+    let diff = target - now;
+    if(diff<0) diff += 86400000;
+
+    let h = Math.floor(diff/3600000);
+    let m = Math.floor((diff%3600000)/60000);
+    let s = Math.floor((diff%60000)/1000);
+
+    document.getElementById("countdown").innerText =
+        `⏳ ${h}h ${m}m ${s}s`;
+
+    setTimeout(countdown,1000);
+}
+countdown();
+
+// init
+updateStats();
+</script>
+
+</body>
+</html>
